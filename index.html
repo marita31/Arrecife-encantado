@@ -1,1 +1,142 @@
-el arrecife encantado funciona 
+
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El arrecife encantado 0.2</title>
+<style>
+body{background:#102c32;color:#fff;font:16px system-ui;margin:0;text-align:center}
+canvas{width:100%;height:48vh;touch-action:none}
+button{padding:10px;background:#285b50;color:white;border:1px solid #8ac7a3;border-radius:10px;margin:3px}
+#status{padding:8px;min-height:45px}
+h2{margin:8px}
+</style>
+<h2>El arrecife encantado · 0.2</h2>
+<canvas id="view" width="640" height="400"></canvas>
+<div id="status"></div>
+<div>
+<button onclick="choose(0)">Sirena</button>
+<button onclick="choose(1)">Hada</button>
+<button onclick="choose(2)">Duende</button>
+</div>
+<div><button data-m="0,-1">↑</button></div>
+<div>
+<button data-m="-1,0">←</button>
+<button onclick="power()">✨ Interactuar</button>
+<button data-m="1,0">→</button>
+</div>
+<button data-m="0,1">↓</button>
+<div>
+<button onclick="care('Alimentar')">Alimentar</button>
+<button onclick="care('Asear')">Asear</button>
+<button onclick="care('Jugar')">Jugar</button>
+<button onclick="garden()">🌱 Jardín</button>
+<button onclick="dress()">Ropa</button>
+<button onclick="bird()">🪶 Llamar aves</button>
+</div>
+<script>
+const c=document.getElementById('view'),g=c.getContext('2d'),s=document.getElementById('status');
+let x=0,z=0,w=0,step=0,d=[0,0],trust=0,pet=false,plant=[0,0,0],cl=[0,0,0],pets=[{}, {}, {}],feather=false;
+const names=['Sirena','Hada','Duende'],icons=['🧜','🧚','🍄'],spots=[[-3,4,'🐟'],[0,7,'🌱'],[3,10,'⚙️'],[0,14,'⛵'],[-3,19,'🪶'],[3,24,'🔮']];
+const tasks=['Sirena: limpia el agua cerca del pez.','Sirena: alimenta al pez tres veces.','Hada: despierta la flor.','Duende: repara el mecanismo.','Despierta el barco vivo.','Duende: recupera la pluma de la garza.','Hada: disipa la sombra de Bruma, Espino y Coral.','¡Misión completa! Explora y cuida tu jardín.'];
+function say(t){s.textContent=t||tasks[step]}
+function choose(i){w=i;say(names[w]+' · '+tasks[step])}
+function near(a){return Math.hypot(x-a[0],z-a[1])<2}
+function power(){
+if(step===7)return say();
+let a=spots[[0,0,1,2,3,4,5][step]];
+if(!near(a))return say('Acércate al objetivo brillante.');
+let req=[0,0,1,2,-1,2,1][step];
+if(req>=0&&req!==w)return say('Cambia a '+names[req]);
+if(step===1){
+if(++trust<3)return say('Confianza '+trust+'/3');
+pet=true;pets[0].adopted=true
+}
+if(step===5)feather=true;
+step++;say()
+}
+function care(a){
+if(!pets[w].adopted){
+if(w===0||step<5)return say('Primero gana la confianza del pez y despierta el barco.');
+pets[w].trust=(pets[w].trust||0)+1;
+if(a==='Alimentar'&&pets[w].trust>=3)pets[w].adopted=true;
+return say(pets[w].adopted?'Nuevo compañero animal: '+(w===1?'ratón de hojas':'garza mágica'):'Acercamiento al compañero: '+pets[w].trust+'/3')
+}
+pets[w][a]=true;
+say(a+' completado para tu compañero.')
+}
+function garden(){
+plant[w]=(plant[w]+1)%4;
+say(['Cosecha lista','Semilla sembrada','Brote creciendo','Flor mágica: vuelve a tocar para cosechar'][plant[w]])
+}
+function dress(){
+cl[w]=(cl[w]+1)%3;
+say('Vestuario '+(cl[w]+1)+' de '+names[w])
+}
+function bird(){
+say(feather?'La bandada responde a tu pluma mágica.':'Recupera primero la pluma de la garza.')
+}
+document.querySelectorAll('[data-m]').forEach(b=>{
+b.onpointerdown=e=>{
+b.setPointerCapture(e.pointerId);
+d=b.dataset.m.split(',').map(Number)
+};
+b.onpointerup=b.onpointercancel=()=>d=[0,0]
+});
+function proj(a,b){
+let depth=b-z+6;
+if(depth<.8)return null;
+return [320+(a-x)*230/depth,145+580/depth,Math.min(90,230/depth)]
+}
+function loop(){
+x=Math.max(-7,Math.min(7,x+d[0]*.065));
+z=Math.max(-1,Math.min(28,z-d[1]*.065));
+let grad=g.createLinearGradient(0,0,0,400);
+grad.addColorStop(0,'#081a36');
+grad.addColorStop(.4,'#387e79');
+grad.addColorStop(1,'#163f34');
+g.fillStyle=grad;
+g.fillRect(0,0,640,400);
+g.fillStyle='#164f60';
+g.beginPath();
+g.moveTo(270,145);
+g.lineTo(370,145);
+g.lineTo(560,400);
+g.lineTo(80,400);
+g.fill();
+let objects=[];
+for(let i=0;i<40;i++)objects.push([i%2?6:-6,i*1.2,'🌳']);
+spots.forEach((a,i)=>objects.push([...a,i]));
+objects.sort((a,b)=>b[1]-a[1]);
+for(let [a,b,ico,i] of objects){
+let q=proj(a,b);
+if(!q)continue;
+let [u,v,k]=q;
+if(i===[0,0,1,2,3,4,5][step]){
+g.fillStyle='#ffe79a66';
+g.beginPath();
+g.arc(u,v-k/3,k*.7,0,7);
+g.fill()
+}
+g.font=k+'px sans-serif';
+g.textAlign='center';
+g.fillText(ico,u,v)
+}
+g.fillStyle=['#44d8c7','#f5d479','#83aa55'][cl[w]];
+g.beginPath();
+g.ellipse(320,337,29,38,0,0,7);
+g.fill();
+g.font='48px sans-serif';
+g.fillText(icons[w],320,345);
+if(pets[w].adopted){
+g.font='25px sans-serif';
+g.fillText(['🐟','🐭','🐦'][w],365,350)
+}
+g.fillStyle='white';
+g.font='14px sans-serif';
+g.fillText(names[w]+' · '+Math.round(z)+' m',320,390);
+requestAnimationFrame(loop)
+}
+say();loop();
+</script>
+</html>
